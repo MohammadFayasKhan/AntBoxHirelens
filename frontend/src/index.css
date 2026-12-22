@@ -1,0 +1,391 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /*
+   * Exact theantbox.com ambient canvas:
+   * - Light mode: luminous white with subtle graph-grid lines and dreamy orchid-lavender edge washes.
+   * - Dark mode: deep plum-charcoal with rich soft violet atmospheric glow matching theantbox.com.
+   */
+  body {
+    background-color: #fbf9fe;
+    background-image:
+      radial-gradient(60% 42% at 0% 0%, rgba(168, 85, 247, 0.13) 0%, transparent 70%),
+      radial-gradient(50% 40% at 100% 10%, rgba(192, 132, 252, 0.12) 0%, transparent 70%),
+      radial-gradient(45% 45% at 100% 100%, rgba(147, 51, 234, 0.10) 0%, transparent 72%),
+      linear-gradient(to right, rgba(147, 51, 234, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(147, 51, 234, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    background-attachment: fixed;
+    color: #16121b;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  .dark body {
+    background-color: #16121a;
+    background-image:
+      radial-gradient(55% 45% at 88% 12%, rgba(147, 51, 234, 0.24) 0%, transparent 70%),
+      radial-gradient(48% 42% at 8% 85%, rgba(126, 34, 206, 0.18) 0%, transparent 70%),
+      radial-gradient(40% 35% at 50% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 65%);
+    background-size: 100% 100%, 100% 100%, 100% 100%;
+    background-attachment: fixed;
+    color: #f8f5fc;
+  }
+
+  :focus-visible {
+    outline: 2px solid #9333ea;
+    outline-offset: 2px;
+  }
+
+  /* Polished custom range sliders */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 9999px;
+    background: #e9e0f3;
+    transition: background-color 180ms ease;
+  }
+
+  .dark input[type='range'] {
+    background: #382e44;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #a855f7, #7e22ce);
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 10px rgba(147, 51, 234, 0.42);
+    cursor: pointer;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+  }
+
+  input[type='range']::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+    box-shadow: 0 4px 14px rgba(147, 51, 234, 0.55);
+  }
+
+  /*
+   * Subtle, thin custom scrollbars matching theantbox.com lavender/violet palette
+   * so scrollable cards and the chat feed never show chunky grey native tracks.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(147, 51, 234, 0.24) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(147, 51, 234, 0.22);
+    border-radius: 9999px;
+    transition: background-color 180ms ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(147, 51, 234, 0.45);
+  }
+
+  .dark * {
+    scrollbar-color: rgba(168, 85, 247, 0.34) transparent;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: rgba(168, 85, 247, 0.3);
+  }
+}
+
+/* Smooth blur + spring motion keyframes (single GPU-composited pass per route switch) */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translate3d(0, 14px, 0) scale(0.992);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes focusAuraPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(147, 51, 234, 0.28), 0 12px 32px -12px rgba(147, 51, 234, 0.28);
+  }
+  55% {
+    box-shadow: 0 0 0 6px rgba(147, 51, 234, 0.1), 0 16px 38px -12px rgba(147, 51, 234, 0.34);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(147, 51, 234, 0), 0 10px 30px -14px rgba(147, 51, 234, 0.2);
+  }
+}
+
+@keyframes panelOpen {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawerInRight {
+  from {
+    opacity: 0.4;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0.4;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cursorBlink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.focus-card-transition {
+  transition:
+    border-color 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 450ms ease;
+}
+
+.focus-aura-pulse {
+  animation: focusAuraPulse 1500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-panel-open {
+  animation: panelOpen 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dropdown-in {
+  transform-origin: top right;
+  animation: dropdownIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: backdropIn 200ms ease-out both;
+}
+
+.animate-modal-in {
+  animation: modalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer-in-right {
+  animation: drawerInRight 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-message-in {
+  animation: messageIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-toast-in {
+  animation: toastIn 230ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.streaming-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  border-radius: 9999px;
+  background-color: #9333ea;
+  animation: cursorBlink 0.9s infinite;
+}
+
+.onee-avatar-stage {
+  --onee-amp: 0;
+  transform: scale(calc(1 + var(--onee-amp, 0) * 0.045));
+  will-change: transform;
+}
+
+.btn-press {
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 180ms ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.card-lift {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f0e8fa 25%, #faf6ff 50%, #f0e8fa 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, #272030 25%, #342b40 50%, #272030 75%);
+  background-size: 200% 100%;
+}
+
+/* Respect accessibility preferences by disabling non-essential motion. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-page-enter,
+  .focus-aura-pulse,
+  .animate-panel-open,
+  .animate-dropdown-in,
+  .animate-backdrop-in,
+  .animate-modal-in,
+  .animate-drawer-in-right,
+  .animate-slide-in-left,
+  .animate-message-in,
+  .animate-toast-in,
+  .skeleton-shimmer,
+  .streaming-cursor {
+    animation: none !important;
+  }
+
+  .btn-press,
+  .btn-press:active,
+  .card-lift,
+  .card-lift:hover,
+  .onee-avatar-stage {
+    transition: none !important;
+    transform: none !important;
+  }
+}
