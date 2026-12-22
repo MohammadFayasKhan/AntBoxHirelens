@@ -37,6 +37,7 @@ ALLOW_FILES = (
     "Dockerfile",
     "docker-compose.yml",
     "logo.webp",
+    "AntBoxHireLensScreenRecording.MP4",
 )
 
 ALLOW_DIRS = (
@@ -84,7 +85,6 @@ SKIP_SUFFIXES = {
     ".duckdb",
     ".wal",
     ".pdf",
-    ".mp4",
     ".tsbuildinfo",
 }
 BLOCKED_IMAGE_SUFFIXES = {".jpeg", ".jpg", ".png"}
@@ -188,6 +188,7 @@ def build_package(
         "EVAL_REPORT.md",
         ".env.example",
         "logo.webp",
+        "AntBoxHireLensScreenRecording.MP4",
         "prompts/resume_extraction_v1.txt",
         "prompts/inbox_triage_v1.txt",
         "prompts/assistant_v1.txt",
@@ -221,7 +222,9 @@ def build_package(
             for p in sorted(dst.rglob("*")):
                 if p.is_file():
                     arcname = f"{ZIP_TOP_DIR}/{p.relative_to(dst).as_posix()}"
-                    zf.write(p, arcname=arcname)
+                    # Store already-compressed MP4 directly for fast, lossless archiving.
+                    compress = zipfile.ZIP_STORED if p.suffix.lower() == ".mp4" else zipfile.ZIP_DEFLATED
+                    zf.write(p, arcname=arcname, compress_type=compress)
                     zip_entries += 1
         zip_bytes = zip_path.stat().st_size
 
