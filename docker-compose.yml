@@ -1,0 +1,24 @@
+services:
+  antbox-intelligence:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: antbox-intelligence:local
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ANTBOX_SYNTHETIC_DEMO: "true"
+      ANTBOX_AUTH_MODE: "dev_local"
+      ANTBOX_DB_PATH: "/app/data/demo/demo.duckdb"
+      LLM_PROVIDER_MODE: "${LLM_PROVIDER_MODE:-mock}"
+      LLM_PRIMARY_PROVIDER: "${LLM_PRIMARY_PROVIDER:-gemini}"
+      LLM_SECONDARY_PROVIDER: "${LLM_SECONDARY_PROVIDER:-groq}"
+      LLM_OFFLINE_FALLBACK: "true"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

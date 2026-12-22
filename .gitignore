@@ -1,0 +1,42 @@
+# Data pack & processed storage (NEVER commit candidate data or assignment brief)
+data/raw/
+data/processed/
+antbox_ai_pack/
+antbox_ai_pack.zip
+*.pdf
+*.duckdb
+*.duckdb.wal
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & temporary files
+logs/
+*.log
+*.tmp
+
+# Synthetic demo DB & Frontend builds
+data/demo/
+frontend/node_modules/
+frontend/dist/
+
+# External private design references (NEVER commit or package)
+design/
+
+# Python & tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# OS metadata
+.DS_Store

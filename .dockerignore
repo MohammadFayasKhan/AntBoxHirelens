@@ -1,0 +1,26 @@
+# Never bake candidate data, raw resumes, PDF briefs, design refs, or local secrets into images
+antbox_ai_pack/
+antbox_ai_pack.zip
+data/raw/
+data/processed/
+design/
+*.pdf
+*.duckdb
+*.duckdb.wal
+.env
+.env.*
+!.env.example
+
+# Tooling & local build outputs
+.venv/
+venv/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+logs/
+*.log
+.DS_Store
