@@ -39,5 +39,7 @@ __pycache__/
 dist/
 build/
 
-# OS metadata
+# OS metadata & local recordings
 .DS_Store
+*.mp4
+*.MP4

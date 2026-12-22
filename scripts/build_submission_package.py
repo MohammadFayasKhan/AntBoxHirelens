@@ -1,8 +1,13 @@
-"""Build a clean, allowlist-only submission package at /Users/fayaskhan/Desktop/AntBox_SUBMISSION.
+"""Build a clean, allowlist-only submission package and zip archive for Google Drive.
 
-Uses an explicit allowlist so private source data (``antbox_ai_pack/``), the assignment PDF,
-external design references (``design/``), ``.env`` credentials, local DuckDB files containing
-real candidate records, ``.venv/``, ``node_modules/``, and caches can NEVER leak into the package.
+Outputs:
+- Clean folder: ``/Users/fayaskhan/Desktop/AntBox_SUBMISSION``
+- Clean zip:    ``/Users/fayaskhan/Desktop/AntBoxHireLens_Submission.zip``
+
+Uses an explicit allowlist so private source data (``data/raw/``, ``antbox_ai_pack/``),
+the confidential assignment PDF, ``.env`` credentials, local DuckDB files containing
+candidate records, ``.venv/``, ``node_modules/``, caches, and large screen-recording
+videos (uploaded separately to the same Drive folder) can NEVER leak into the archive.
 """
 
 from __future__ import annotations
@@ -11,10 +16,13 @@ import hashlib
 import json
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 SOURCE_ROOT = Path("/Users/fayaskhan/Desktop/AntBox")
 DEST_ROOT = Path("/Users/fayaskhan/Desktop/AntBox_SUBMISSION")
+ZIP_PATH = Path("/Users/fayaskhan/Desktop/AntBoxHireLens_Submission.zip")
+ZIP_TOP_DIR = "AntBoxHireLens"
 
 ALLOW_FILES = (
     "README.md",
@@ -28,6 +36,7 @@ ALLOW_FILES = (
     ".dockerignore",
     "Dockerfile",
     "docker-compose.yml",
+    "logo.webp",
 )
 
 ALLOW_DIRS = (
@@ -38,7 +47,14 @@ ALLOW_DIRS = (
     "tests",
     "docs",
     "reports",
+    "pics",
     ".github",
+)
+
+# Asset paths explicitly allowed to keep their .png/.webp branding & README screenshots.
+ALLOW_IMAGE_PREFIXES = (
+    Path("pics"),
+    Path("frontend/public/branding"),
 )
 
 SKIP_DIR_NAMES = {
@@ -52,7 +68,13 @@ SKIP_DIR_NAMES = {
     "venv",
     ".git",
 }
-SKIP_FILE_NAMES = {".DS_Store", ".env", "INTERVIEW_GUIDE.md", "BASELINE_AUDIT.md"}
+SKIP_FILE_NAMES = {
+    ".DS_Store",
+    ".env",
+    "INTERVIEW_GUIDE.md",
+    "BASELINE_AUDIT.md",
+    "theantbox_logo.jpeg",
+}
 SKIP_SUFFIXES = {
     ".pyc",
     ".pyo",
@@ -62,10 +84,16 @@ SKIP_SUFFIXES = {
     ".duckdb",
     ".wal",
     ".pdf",
-    ".jpeg",
-    ".jpg",
-    ".png",
+    ".mp4",
+    ".tsbuildinfo",
 }
+BLOCKED_IMAGE_SUFFIXES = {".jpeg", ".jpg", ".png"}
+
+
+def _is_allowed_image(rel_path: Path) -> bool:
+    return any(
+        rel_path == prefix or prefix in rel_path.parents for prefix in ALLOW_IMAGE_PREFIXES
+    )
 
 
 def _should_skip(rel_path: Path) -> bool:
@@ -73,7 +101,10 @@ def _should_skip(rel_path: Path) -> bool:
         return True
     if rel_path.name in SKIP_FILE_NAMES:
         return True
-    if rel_path.suffix.lower() in SKIP_SUFFIXES:
+    suffix = rel_path.suffix.lower()
+    if suffix in SKIP_SUFFIXES:
+        return True
+    if suffix in BLOCKED_IMAGE_SUFFIXES and not _is_allowed_image(rel_path):
         return True
     return False
 
@@ -95,7 +126,11 @@ def _copy_tree_filtered(src_dir: Path, dst_dir: Path, *, root: Path) -> int:
     return copied
 
 
-def build_package(src: Path = SOURCE_ROOT, dst: Path = DEST_ROOT) -> dict[str, object]:
+def build_package(
+    src: Path = SOURCE_ROOT,
+    dst: Path = DEST_ROOT,
+    zip_path: Path | None = ZIP_PATH,
+) -> dict[str, object]:
     if dst.exists():
         shutil.rmtree(dst)
     dst.mkdir(parents=True, exist_ok=True)
@@ -112,7 +147,7 @@ def build_package(src: Path = SOURCE_ROOT, dst: Path = DEST_ROOT) -> dict[str, o
         if d_src.is_dir():
             file_count += _copy_tree_filtered(d_src, dst / dname, root=src)
 
-    # Copy frontend source + lockfile without node_modules or dist.
+    # Copy frontend source + lockfile + required branding/vendor assets (no node_modules/dist).
     fe_src = src / "frontend"
     if fe_src.is_dir():
         file_count += _copy_tree_filtered(fe_src, dst / "frontend", root=src)
@@ -129,19 +164,19 @@ def build_package(src: Path = SOURCE_ROOT, dst: Path = DEST_ROOT) -> dict[str, o
         "__pycache__",
         ".DS_Store",
         "INTERVIEW_GUIDE.md",
+        "BASELINE_AUDIT.md",
     }
     for p in dst.rglob("*"):
         rel = p.relative_to(dst)
         if any(part in forbidden_names for part in rel.parts):
             forbidden_hits.append(str(rel))
-        elif p.is_file() and p.suffix.lower() in {
-            ".pdf",
-            ".jpeg",
-            ".jpg",
-            ".png",
-            ".duckdb",
-            ".log",
-        }:
+        elif p.is_file() and p.suffix.lower() in SKIP_SUFFIXES:
+            forbidden_hits.append(str(rel))
+        elif (
+            p.is_file()
+            and p.suffix.lower() in BLOCKED_IMAGE_SUFFIXES
+            and not _is_allowed_image(rel)
+        ):
             forbidden_hits.append(str(rel))
         elif p.is_file() and "labels" in rel.parts and "dev" in rel.parts:
             forbidden_hits.append(str(rel))
@@ -152,12 +187,18 @@ def build_package(src: Path = SOURCE_ROOT, dst: Path = DEST_ROOT) -> dict[str, o
         "AI_USAGE.md",
         "EVAL_REPORT.md",
         ".env.example",
+        "logo.webp",
         "prompts/resume_extraction_v1.txt",
         "prompts/inbox_triage_v1.txt",
+        "prompts/assistant_v1.txt",
+        "prompts/voice_summary_v1.txt",
         "evals/runner.py",
         "evals/extra_cases.json",
+        "evals/eval_results.json",
         "scripts/seed_synthetic_demo.py",
         "frontend/package-lock.json",
+        "frontend/public/branding/antbox.png",
+        "frontend/public/branding/logo.webp",
         "Dockerfile",
         ".dockerignore",
     ]
@@ -171,8 +212,24 @@ def build_package(src: Path = SOURCE_ROOT, dst: Path = DEST_ROOT) -> dict[str, o
             manifest_hash.update(b"\0")
             manifest_hash.update(hashlib.sha256(p.read_bytes()).digest())
 
+    zip_bytes = 0
+    zip_entries = 0
+    if zip_path is not None and not forbidden_hits and not missing:
+        if zip_path.exists():
+            zip_path.unlink()
+        with zipfile.ZipFile(zip_path, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for p in sorted(dst.rglob("*")):
+                if p.is_file():
+                    arcname = f"{ZIP_TOP_DIR}/{p.relative_to(dst).as_posix()}"
+                    zf.write(p, arcname=arcname)
+                    zip_entries += 1
+        zip_bytes = zip_path.stat().st_size
+
     return {
         "destination": str(dst),
+        "zip_path": str(zip_path) if zip_path is not None else None,
+        "zip_size_mb": round(zip_bytes / (1024 * 1024), 2),
+        "zip_entries": zip_entries,
         "total_files_copied": file_count,
         "manifest_sha256": manifest_hash.hexdigest(),
         "forbidden_hits": forbidden_hits,
