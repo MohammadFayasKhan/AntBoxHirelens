@@ -1,0 +1,89 @@
+.activity-ribbon {
+  --ac-muted: #686871;
+  --ac-base: #ffffff;
+  --ac-fg: #171719;
+  color: var(--ac-fg);
+  background: var(--ac-base);
+  box-shadow: 0 0 0 1px rgba(22, 22, 28, 0.07), 0 4px 16px rgba(18, 18, 32, 0.05);
+  max-width: 100%;
+  padding: 18px 20px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.dark .activity-ribbon {
+  --ac-muted: #a1a1aa;
+  --ac-base: #1d1f24;
+  --ac-fg: #fafafa;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.32);
+}
+
+.activity-ribbon__plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  touch-action: pan-y;
+  cursor: crosshair;
+  border-radius: 6px;
+}
+
+.activity-ribbon__guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  opacity: 0.14;
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 7px);
+}
+
+.activity-ribbon__hairline {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: var(--ac-x);
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: linear-gradient(transparent, var(--ac-ink) 28%, var(--ac-ink) 72%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: left 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.activity-ribbon__point {
+  position: absolute;
+  left: var(--ac-x);
+  top: var(--ac-y);
+  transform: translate(-50%, -50%);
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  background: var(--ac-ink);
+  box-shadow: 0 0 0 2px var(--ac-base), 0 0 0 6px color-mix(in srgb, var(--ac-ink) 20%, transparent);
+  pointer-events: none;
+  transition:
+    left 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms ease;
+}
+
+.activity-ribbon__plot:hover .activity-ribbon__point {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.activity-ribbon__stamp {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: clamp(24px, var(--ac-x), calc(100% - 24px));
+  transform: translateX(-50%);
+  color: var(--ac-base);
+  background: var(--ac-fg);
+  border-radius: 7px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: left 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}

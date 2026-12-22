@@ -1,0 +1,99 @@
+/*
+ * From Uiverse.io by kennyotsu - https://uiverse.io/kennyotsu/fresh-lizard-20
+ * MIT License, Copyright (c) kennyotsu (kotsu)
+ *
+ * Scoped class names to avoid collisions with existing AntBox styles.
+ */
+
+.antbox-loader-card {
+  --al-bg-color: #18181b;
+  --al-text: #a1a1aa;
+  --al-accent: #9333ea;
+  background-color: var(--al-bg-color);
+  padding: 0.9rem 1.75rem;
+  border-radius: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: 0 12px 30px -12px rgba(24, 24, 27, 0.35);
+}
+
+.antbox-loader {
+  color: var(--al-text);
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 20px;
+  box-sizing: content-box;
+  height: 32px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.antbox-loader p {
+  margin: 0;
+  line-height: 32px;
+}
+
+.antbox-loader-words {
+  overflow: hidden;
+  position: relative;
+  height: 32px;
+}
+
+.antbox-loader-words::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--al-bg-color) 8%,
+    transparent 30%,
+    transparent 70%,
+    var(--al-bg-color) 92%
+  );
+  z-index: 2;
+  pointer-events: none;
+}
+
+.antbox-loader-word {
+  display: block;
+  height: 100%;
+  line-height: 32px;
+  padding-left: 8px;
+  color: var(--al-accent);
+  font-weight: 600;
+  animation: antbox_spin_4991 4s infinite;
+}
+
+@keyframes antbox_spin_4991 {
+  10% {
+    transform: translateY(-102%);
+  }
+  25% {
+    transform: translateY(-100%);
+  }
+  35% {
+    transform: translateY(-202%);
+  }
+  50% {
+    transform: translateY(-200%);
+  }
+  60% {
+    transform: translateY(-302%);
+  }
+  75% {
+    transform: translateY(-300%);
+  }
+  85% {
+    transform: translateY(-402%);
+  }
+  100% {
+    transform: translateY(-400%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .antbox-loader-word {
+    animation: none;
+  }
+}

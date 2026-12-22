@@ -1,0 +1,63 @@
+.thought-line {
+  --tl-color: currentColor;
+  --tl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tl-color);
+}
+
+.thought-line__shimmer {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--tl-color) 55%, transparent) 25%,
+    var(--tl-color) 50%,
+    color-mix(in srgb, var(--tl-color) 55%, transparent) 75%
+  );
+  background-size: 240% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: thoughtLineShimmer 1.8s linear infinite;
+}
+
+@keyframes thoughtLineShimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.thought-line__pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9333ea;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.22);
+  animation: thoughtLinePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes thoughtLinePulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thought-line__shimmer {
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+  .thought-line__pulse {
+    animation: none;
+  }
+}
