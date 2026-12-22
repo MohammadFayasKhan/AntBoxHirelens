@@ -21,6 +21,7 @@ logs/
 data/demo/
 frontend/node_modules/
 frontend/dist/
+*.tsbuildinfo
 
 # External private design references (NEVER commit or package)
 design/
