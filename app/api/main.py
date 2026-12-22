@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -48,13 +49,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         db_path = cfg.resolved_db_path()
+        # In synthetic demo deployments (e.g. Render/Docker), make sure the DB exists even
+        # when ANTBOX_DB_PATH points to a fresh path on an ephemeral disk.
+        if cfg.synthetic_demo and not db_path.exists():
+            prebuilt_demo = get_project_root() / "data" / "demo" / "demo.duckdb"
+            try:
+                db_path.parent.mkdir(parents=True, exist_ok=True)
+                if prebuilt_demo.exists() and prebuilt_demo.resolve() != db_path.resolve():
+                    shutil.copy2(prebuilt_demo, db_path)
+                    prebuilt_resumes = prebuilt_demo.parent / "resumes"
+                    target_resumes = db_path.parent / "resumes"
+                    if prebuilt_resumes.exists() and not target_resumes.exists():
+                        shutil.copytree(prebuilt_resumes, target_resumes)
+                    logger.info(
+                        "Copied prebuilt synthetic demo DuckDB from %s to %s",
+                        prebuilt_demo,
+                        db_path,
+                    )
+                else:
+                    from scripts.seed_synthetic_demo import seed_synthetic_demo_db
+
+                    seed_synthetic_demo_db(db_path, prompts_dir=cfg.resolved_prompts_dir())
+                    logger.info("Seeded synthetic demo DuckDB at %s", db_path)
+            except Exception as exc:  # pragma: no cover - defensive cloud boot guard
+                logger.warning("Unable to auto-seed synthetic demo DB at %s: %s", db_path, exc)
+
         if db_path.exists():
             ensure_platform_tables(db_path)
             ensure_dev_users_seeded(db_path, cfg)
         logger.info(
-            "AntBox Intelligence API starting (auth_mode=%s, demo=%s)",
+            "AntBox Intelligence API starting (auth_mode=%s, demo=%s, db_exists=%s)",
             cfg.auth_mode,
             cfg.synthetic_demo,
+            db_path.exists(),
         )
         yield
         logger.info("AntBox Intelligence API shutting down cleanly")
@@ -221,7 +248,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if dist_dir.exists() and assets_dir.exists():
         api.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
-        @api.get("/{full_path:path}", include_in_schema=False, response_model=None)
+        @api.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False, response_model=None)
         def spa_fallback(full_path: str) -> FileResponse | JSONResponse:
             if full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
                 return JSONResponse(status_code=404, content={"detail": "Not found"})

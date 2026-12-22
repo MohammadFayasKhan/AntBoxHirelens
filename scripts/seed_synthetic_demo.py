@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shutil
 import tempfile
 from datetime import UTC, date, datetime
@@ -378,9 +379,11 @@ def seed_synthetic_demo_db(
 
 
 def main() -> int:
-    counts = seed_synthetic_demo_db(Path("data/demo/demo.duckdb"))
+    # Respect ANTBOX_DB_PATH when set (e.g. Docker/Render builds) while defaulting safely.
+    target = Settings().resolved_db_path() if os.environ.get("ANTBOX_DB_PATH") else Path("data/demo/demo.duckdb")
+    counts = seed_synthetic_demo_db(target)
     print(
-        json.dumps({"synthetic_demo_db": "data/demo/demo.duckdb", "table_counts": counts}, indent=2)
+        json.dumps({"synthetic_demo_db": str(target), "table_counts": counts}, indent=2)
     )
     return 0
 

@@ -283,9 +283,9 @@ export function DashboardPage() {
           </h2>
           {/* Compact System Status Indicator */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Badge tone="success">
+            <Badge tone={d.total_candidates > 0 ? 'success' : 'warning'}>
               <CheckCircle2 className="mr-1 h-3 w-3" />
-              DuckDB Ready
+              {d.total_candidates > 0 ? 'DuckDB Ready' : 'DuckDB Empty'}
             </Badge>
             <Badge tone={describeProviderState(gemini?.verification_status, gemini?.status).tone}>
               AI: {d.ai_provider_health.mode}

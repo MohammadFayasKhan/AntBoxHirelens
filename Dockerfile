@@ -28,6 +28,7 @@ COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
 
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir . \
+    && mkdir -p /app/data/demo /app/data/processed \
     && python scripts/seed_synthetic_demo.py \
     && useradd --create-home --shell /usr/sbin/nologin antbox \
     && chown -R antbox:antbox /app
