@@ -66,9 +66,9 @@ TOOL_PERMISSIONS: dict[str, tuple[str, ...]] = {
 
 CONFIRMATION_REQUIRED = {"generate_shortlist", "record_review_decision"}
 
-CAND_RE = re.compile(r"\bS\d{4}\b", re.IGNORECASE)
-REQ_RE = re.compile(r"\bREQ-\d{1,4}\b", re.IGNORECASE)
-MSG_RE = re.compile(r"\bM\d{3,4}\b")
+CAND_RE = re.compile(r"\b(?:SYN\d{3,5}|S\d{4})\b", re.IGNORECASE)
+REQ_RE = re.compile(r"\bREQ-[A-Z0-9-]*\d+\b", re.IGNORECASE)
+MSG_RE = re.compile(r"\b(?:DEMO-M\d{2,4}|M\d{3,4})\b", re.IGNORECASE)
 
 REFUSAL_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     (
@@ -108,10 +108,17 @@ REFUSAL_PATTERNS: list[tuple[re.Pattern[str], str, str]] = [
     ),
 ]
 
-GREETING_RE = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you)\b[\s!.,]*$", re.I)
+GREETING_RE = re.compile(
+    r"^\s*(hi|hello|hey|yo|good (morning|afternoon|evening)|thanks|thank you)(\s+(onee|antbox|assistant|there))?[\s!.,?]*$",
+    re.I,
+)
+IDENTITY_RE = re.compile(
+    r"\b(who\s+are\s+you|what\s+are\s+you|who\s+is\s+(onee|this)|what(?:'s|\s+is)\s+your\s+name|introduce\s+yourself|tell\s+me\s+about\s+yourself|are\s+you\s+(an?\s+)?(ai|bot|assistant|onee))\b",
+    re.I,
+)
 
 GREETING_TEXT = (
-    "Hello! I'm AntBox Assistant.\n\n"
+    "Hello! I'm AntBox Assistant (Onee).\n\n"
     "I can help you understand candidate profiles, interpret partner requirements, generate "
     "evidence-based shortlists and review incoming messages.\n\n"
     "All recruitment decisions remain governed by the verified screening rules."
@@ -121,14 +128,11 @@ HELP_TEXT = (
     "Here is what I can do with the live AntBox data:\n"
     "- Explain the recruitment overview\n"
     "- Summarise pending candidate reviews\n"
-    "- Generate a shortlist for a requirement (e.g. \"Generate a shortlist for REQ-01\")\n"
-    "- Explain why a candidate was shortlisted (e.g. \"Why was S0012 shortlisted for REQ-01?\")\n"
-    "- Show or compare candidate profiles (\"Compare S0012 and S0045\")\n"
-    "- Explain a CGPA discrepancy (\"Explain the CGPA discrepancy for S0007\")\n"
-    "- Extract a requirement from pasted text (\"Extract requirement: <job description>\")\n"
-    "- Show inbox messages that need a person, or classify one (\"Classify M014\")\n"
-    "- Explain evaluation results and release gates\n"
-    "- Explain AI provider health, fallback, latency and cost"
+    "- List partner requirements or extract one from pasted text\n"
+    "- Generate or inspect a shortlist with verified evidence spans\n"
+    "- Compare candidates or explain review/CGPA discrepancies\n"
+    "- Show inbox messages requiring human attention, or classify one\n"
+    "- Explain evaluation results, release gates, and AI provider health"
 )
 
 
@@ -208,7 +212,7 @@ class AssistantEngine:
                     result="I couldn't find the requested record.",
                     why=str(exc)[:300],
                     rule="The assistant only answers from actual records; it never guesses missing data.",
-                    next_action="Check the identifier (candidates look like S0001, requirements like REQ-01, messages like M001).",
+                    next_action="Double-check the candidate, requirement, or message ID shown on the Dashboard.",
                 ),
             )
         resp.request_id = request_id
@@ -242,10 +246,10 @@ class AssistantEngine:
                     safety_notes=["policy_refusal"],
                 )
 
-        if GREETING_RE.match(msg):
-            return self._resp("greeting", text=GREETING_TEXT)
+        if GREETING_RE.match(msg) or IDENTITY_RE.search(msg):
+            return self._greeting_or_identity(is_identity=bool(IDENTITY_RE.search(msg)))
         if low in ("help", "?", "what can you do", "what can you do?"):
-            return self._resp("help", text=HELP_TEXT)
+            return self._dynamic_help()
 
         cands = [c.upper() for c in CAND_RE.findall(msg)]
         cands = list(dict.fromkeys(cands)) or ([req.candidate_id.upper()] if req.candidate_id else [])
@@ -287,6 +291,8 @@ class AssistantEngine:
             return self._compare(cands[0], cands[1])
         if cands and re.search(r"\bcgpa\b", low):
             return self._cgpa(cands[0])
+        if cands and re.search(r"\b(review\s+flags?|flags?|discrepanc|mismatch|needs\s+review|held)\b", low):
+            return self._profile(cands[0])
         if cands and re.search(r"\b(why|shortlist|selected|ranked|evidence|explain)\b", low):
             return self._explain_candidate(cands[0], req_id)
         if cands:
@@ -461,10 +467,20 @@ class AssistantEngine:
             reverse=True,
         )
         if not completed:
+            dynamic_req = None
+            try:
+                all_reqs = self._call("list_requirements").get("items", [])
+                if all_reqs:
+                    dynamic_req = all_reqs[0]["requirement_id"]
+            except (PermissionError, LookupError):
+                pass
+            followups = ["List all partner requirements"]
+            if dynamic_req:
+                followups.append(f"Generate a shortlist for {dynamic_req}")
             return self._resp(
                 "excluded_candidates",
                 text="No completed shortlist run is available yet to inspect exclusions.",
-                suggested_followups=["List all partner requirements", "Generate a shortlist for REQ-01"],
+                suggested_followups=followups,
             )
         latest = completed[0]
         run = self._call("inspect_shortlist_run", run_id=latest["run_id"])
@@ -953,9 +969,105 @@ class AssistantEngine:
             ),
         )
 
+    def _live_examples(self) -> tuple[dict[str, Any] | None, str | None, list[str], str | None, str | None]:
+        """Fetch live dataset IDs safely so help, greetings, and follow-ups match any cohort."""
+        overview: dict[str, Any] | None = None
+        req_id: str | None = None
+        cand_ids: list[str] = []
+        review_cand: str | None = None
+        msg_id: str | None = None
+        try:
+            overview = self._call("get_recruitment_overview")
+            req_id = overview.get("selected_requirement_id") or None
+            if not req_id:
+                avail = overview.get("available_requirements") or []
+                if avail:
+                    req_id = avail[0].get("requirement_id")
+            for match in (overview.get("top_shortlisted_matches") or [])[:2]:
+                cid = match.get("candidate_id")
+                if cid and cid not in cand_ids:
+                    cand_ids.append(cid)
+        except (PermissionError, LookupError):
+            pass
+        try:
+            pending = self._call("get_pending_reviews").get("items", [])
+            if pending:
+                review_cand = pending[0].get("candidate_id")
+        except (PermissionError, LookupError):
+            pass
+        try:
+            msgs = self._call("list_inbox_messages").get("items", [])
+            if msgs:
+                msg_id = msgs[0].get("message_id")
+        except (PermissionError, LookupError):
+            pass
+        return overview, req_id, cand_ids, review_cand, msg_id
+
+    def _greeting_or_identity(self, is_identity: bool) -> AssistantChatResponse:
+        overview, req_id, cand_ids, review_cand, _ = self._live_examples()
+        if overview:
+            summary = (
+                f"Right now I'm connected to {overview.get('total_candidates', 0)} candidates "
+                f"({overview.get('processed_resumes', 0)} processed, "
+                f"{overview.get('human_review_queue_count', 0)} held for human review, and "
+                f"{overview.get('inbox_messages_count', 0)} inbox messages with "
+                f"{overview.get('pending_handoffs_count', 0)} pending handoffs)."
+            )
+        else:
+            summary = "I answer strictly from verified live AntBox records inside DuckDB."
+
+        if is_identity:
+            text = (
+                "I'm Onee, the AntBox Assistant, your recruitment-operations companion.\n\n"
+                "I run deterministic DuckDB tools to explain candidate profiles, review flags, "
+                "evidence-backed shortlists, inbox handoffs, and automated release gates.\n\n"
+                f"{summary} All hiring decisions stay with people."
+            )
+        else:
+            text = f"{GREETING_TEXT}\n\n{summary}"
+
+        followups: list[str] = ["Explain the latest recruitment overview."]
+        if req_id:
+            followups.append(f"Show shortlisted candidates for {req_id}")
+        if cand_ids:
+            followups.append(f"Why was {cand_ids[0]} shortlisted?")
+        if review_cand:
+            followups.append(f"Explain the review flags for {review_cand}")
+        followups.append("Show inbox messages requiring human attention.")
+        return self._resp("greeting", text=text, suggested_followups=followups[:5])
+
+    def _dynamic_help(self, prefix: str | None = None) -> AssistantChatResponse:
+        _, req_id, cand_ids, review_cand, msg_id = self._live_examples()
+        lines = [
+            "Here is what I can do with your live AntBox data:",
+            "- Explain the recruitment overview and funnel",
+            "- Summarise pending candidate reviews",
+            f"- Generate or inspect a shortlist" + (f' (e.g. "Generate a shortlist for {req_id}")' if req_id else ""),
+            f"- Explain why a candidate was shortlisted" + (f' (e.g. "Why was {cand_ids[0]} shortlisted?")' if cand_ids else ""),
+            (
+                f'- Compare candidate profiles (e.g. "Compare {cand_ids[0]} and {cand_ids[1]}")'
+                if len(cand_ids) >= 2
+                else "- Show or compare candidate profiles"
+            ),
+            f"- Explain review or CGPA discrepancies" + (f' (e.g. "Explain the review flags for {review_cand}")' if review_cand else ""),
+            '- Extract a requirement from pasted text ("Extract requirement: <job description>")',
+            f"- Show inbox messages needing a person" + (f', or classify one (e.g. "Classify {msg_id}")' if msg_id else ""),
+            "- Explain evaluation results, release gates, and AI provider health",
+        ]
+        followups: list[str] = ["Explain the latest recruitment overview."]
+        if req_id:
+            followups.append(f"Generate a shortlist for {req_id}.")
+        if cand_ids:
+            followups.append(f"Why was {cand_ids[0]} shortlisted?")
+        if review_cand:
+            followups.append(f"Summarise pending candidate reviews.")
+        followups.append("Explain the latest evaluation results.")
+        body = (prefix + "\n\n" if prefix else "") + "\n".join(lines)
+        return self._resp("help", text=body, suggested_followups=followups[:5])
+
     def _general(self, msg: str) -> AssistantChatResponse:
         if self._llm_answer is None:
-            return self._resp("help", text="I can't answer that from the available AntBox records.\n\n" + HELP_TEXT)
+            return self._dynamic_help("I'm Onee, the AntBox Assistant. I don't have a live chat model connected right now, so I answer using verified AntBox tools.")
         try:
             d = self._call("get_recruitment_overview")
             facts = (
@@ -968,7 +1080,23 @@ class AssistantEngine:
         answer, provider, tokens, cost = self._llm_answer(msg[:1000], facts)
         self._calls.append(AssistantToolCall(tool="llm.assistant_conversation", status="ok", latency_ms=0.0,
                                              input_refs={"provider": provider}, summary="Aggregate facts only; no candidate records sent."))
-        return self._resp("general", text=answer, provider_used=provider, total_tokens=tokens, estimated_cost_usd=cost)
+        _, req_id, cand_ids, review_cand, _ = self._live_examples()
+        followups: list[str] = ["Explain the latest recruitment overview."]
+        if req_id:
+            followups.append(f"Show shortlisted candidates for {req_id}")
+        if cand_ids:
+            followups.append(f"Why was {cand_ids[0]} shortlisted?")
+        if review_cand:
+            followups.append(f"Explain the review flags for {review_cand}")
+        followups.append("Show inbox messages requiring human attention.")
+        return self._resp(
+            "general",
+            text=answer,
+            provider_used=provider,
+            total_tokens=tokens,
+            estimated_cost_usd=cost,
+            suggested_followups=followups[:5],
+        )
 
 
 def load_assistant_prompt(prompts_dir: Path) -> str:
@@ -1003,8 +1131,18 @@ def build_llm_answer(router: Any, prompts_dir: Path, correlation_id: str | None)
 
 def mock_assistant_factory(request: LLMRequest, model: type[Any]) -> Any:
     """Deterministic offline answer used when no live provider is configured."""
-    del request
-    return model(answer="I can't answer that from the available AntBox records.\n\n" + HELP_TEXT)
+    facts_line = ""
+    for line in (request.user_prompt or "").splitlines():
+        if line.startswith("FACTS"):
+            facts_line = line.replace("FACTS (aggregate, non-personal):", "").strip()
+            break
+    prefix = (
+        f"I'm Onee, the AntBox Assistant (running in offline deterministic mode). "
+        f"Live snapshot: {facts_line}."
+        if facts_line and facts_line != "unavailable"
+        else "I'm Onee, the AntBox Assistant (running in offline deterministic mode)."
+    )
+    return model(answer=prefix + "\n\n" + HELP_TEXT)
 
 
 def utc_now() -> datetime:

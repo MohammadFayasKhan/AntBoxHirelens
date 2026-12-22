@@ -13,7 +13,7 @@
  *   - Auto-scroll uses a ResizeObserver on the inner message wrapper so newly mounted
  *     Evidence grids and streamed words stay cleanly in view without covering text.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -65,13 +65,9 @@ import {
   smoothScrollWindowToElement,
 } from '../utils/smoothMotion';
 
-const STARTER_PROMPTS = [
+const GENERIC_STARTER_PROMPTS = [
   'Explain the latest recruitment overview.',
   'Summarise pending candidate reviews.',
-  'Generate a shortlist for REQ-01.',
-  'Why was S0001 shortlisted?',
-  'Compare S0001 and S0002.',
-  'Explain the CGPA discrepancy for S0007.',
   'Show inbox messages requiring human attention.',
   'Explain the latest evaluation results.',
   'Why did the latest release gate pass or fail?',
@@ -120,7 +116,7 @@ export function AssistantPage() {
   // Voice assistant state (OneeLpuAgent Groq Whisper STT + Groq Orpheus TTS)
   // Live speak defaults ON per user request (can be toggled off anytime)
   const [autoSpeak, setAutoSpeak] = useState(true);
-  const [dynamicPrompts, setDynamicPrompts] = useState<string[]>(STARTER_PROMPTS);
+  const [followUpPrompts, setFollowUpPrompts] = useState<string[] | null>(null);
   const [selectedVoice, setSelectedVoice] = useState<OrpheusVoice>('autumn');
   const [isListening, setIsListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
@@ -197,6 +193,53 @@ export function AssistantPage() {
     queryKey: ['requirements-assistant'],
     queryFn: () => api.listRequirements(),
   });
+
+  const dashQuery = useQuery({
+    queryKey: ['dashboard-summary-assistant'],
+    queryFn: () => api.dashboardSummary(),
+    retry: false,
+  });
+
+  const reviewQueueQuery = useQuery({
+    queryKey: ['review-queue-assistant'],
+    queryFn: () => api.listReviewQueue(),
+    retry: false,
+  });
+
+  // Build starter prompts dynamically from whichever dataset is loaded (demo or full cohort)
+  // so no hardcoded IDs like REQ-01 or S0001 ever appear against a different database.
+  const starterPrompts = useMemo(() => {
+    const prompts: string[] = ['Explain the latest recruitment overview.'];
+    const reqs = reqQuery.data?.items ?? [];
+    const activeReq =
+      selectedReqId ||
+      dashQuery.data?.selected_requirement_id ||
+      reqs[0]?.requirement_id ||
+      '';
+    const topMatches = dashQuery.data?.top_shortlisted_matches ?? [];
+    const pendingCand = reviewQueueQuery.data?.items?.find((i) => !i.latest_decision)?.candidate_id
+      || reviewQueueQuery.data?.items?.[0]?.candidate_id
+      || '';
+
+    prompts.push('Summarise pending candidate reviews.');
+    if (activeReq) {
+      prompts.push(`Generate a shortlist for ${activeReq}.`);
+    }
+    if (topMatches.length >= 1) {
+      prompts.push(`Why was ${topMatches[0].candidate_id} shortlisted?`);
+    }
+    if (topMatches.length >= 2) {
+      prompts.push(`Compare ${topMatches[0].candidate_id} and ${topMatches[1].candidate_id}.`);
+    }
+    if (pendingCand) {
+      prompts.push(`Explain the review flags for ${pendingCand}.`);
+    }
+    prompts.push('Show inbox messages requiring human attention.');
+    prompts.push('Explain the latest evaluation results.');
+    return prompts.length > 0 ? prompts : GENERIC_STARTER_PROMPTS;
+  }, [selectedReqId, reqQuery.data, dashQuery.data, reviewQueueQuery.data]);
+
+  const activePrompts = followUpPrompts ?? starterPrompts;
 
   const voiceHealthQuery = useQuery({
     queryKey: ['voice-health'],
@@ -366,7 +409,7 @@ export function AssistantPage() {
       };
       updateActiveTurns((prev) => [...prev, assistantTurn]);
       if (resp.suggested_followups && resp.suggested_followups.length > 0) {
-        setDynamicPrompts(resp.suggested_followups);
+        setFollowUpPrompts(resp.suggested_followups);
       }
       scrollToBottom();
       void streamResponseSmoothly(resp);
@@ -529,7 +572,7 @@ export function AssistantPage() {
     }));
     setShowHistory(false);
     setVoiceError(null);
-    setDynamicPrompts(STARTER_PROMPTS);
+    setFollowUpPrompts(null);
   };
 
   const handleSwitchConversation = (convId: string) => {
@@ -1353,7 +1396,7 @@ export function AssistantPage() {
               <div className="flex items-center gap-1.5 text-[10px] font-medium text-ink-secondary dark:text-slate-400">
                 <Sparkles className="h-3 w-3 text-accent-500" aria-hidden="true" />
                 <span>
-                  {dynamicPrompts === STARTER_PROMPTS
+                  {followUpPrompts === null
                     ? 'Suggested prompts'
                     : 'Suggested follow-ups'}
                 </span>
@@ -1361,10 +1404,10 @@ export function AssistantPage() {
                   · Updates with conversation context
                 </span>
               </div>
-              {dynamicPrompts !== STARTER_PROMPTS && (
+              {followUpPrompts !== null && (
                 <button
                   type="button"
-                  onClick={() => setDynamicPrompts(STARTER_PROMPTS)}
+                  onClick={() => setFollowUpPrompts(null)}
                   className="text-[10px] font-medium text-accent-600 hover:underline dark:text-accent-300"
                 >
                   Reset
@@ -1372,7 +1415,7 @@ export function AssistantPage() {
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {dynamicPrompts.map((prompt) => (
+              {activePrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
