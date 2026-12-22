@@ -5,6 +5,7 @@
  * quality/discrepancy flags, and append-only human review decisions.
  */
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, FileText, ShieldAlert, X } from 'lucide-react';
 import { api } from '../../api/client';
@@ -51,11 +52,16 @@ export function CandidateDetailDrawer({
 
   useEffect(() => {
     if (!candidateId) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [candidateId, onClose]);
 
   const detailQuery = useQuery({
@@ -92,12 +98,12 @@ export function CandidateDetailDrawer({
   const ext = c?.resume_extracted;
   const cgpa = ext?.cgpa;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Candidate profile ${candidateId}`}
-      className="animate-backdrop-in fixed inset-0 z-50 flex justify-end bg-ink/40 backdrop-blur-sm"
+      className="animate-backdrop-in fixed inset-0 z-[60] flex justify-end bg-ink/45 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -366,7 +372,7 @@ export function CandidateDetailDrawer({
 
               {/* Projects & Internships */}
               {(ext.projects.length > 0 || ext.internships.length > 0) && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
                   <div className="rounded-2xl border border-line bg-white p-4 dark:border-line-dark dark:bg-surface-dark">
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-secondary dark:text-slate-400">
                       Projects ({ext.projects.length})
@@ -491,7 +497,7 @@ export function CandidateDetailDrawer({
                     decisionMutation.mutate();
                   }}
                 >
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="grid gap-2.5 sm:grid-cols-2 sm:items-start">
                     <div className="space-y-1 text-xs font-medium text-ink dark:text-slate-200">
                       <span className="block">Decision</span>
                       <GlassSelect
@@ -522,8 +528,8 @@ export function CandidateDetailDrawer({
                         ]}
                       />
                     </div>
-                    <label className="block text-xs font-medium text-ink dark:text-slate-200">
-                      Confirmed CGPA (optional)
+                    <label className="block space-y-1 text-xs font-medium text-ink dark:text-slate-200">
+                      <span className="block">Confirmed CGPA (optional)</span>
                       <input
                         type="number"
                         step="0.01"
@@ -532,7 +538,7 @@ export function CandidateDetailDrawer({
                         value={confirmedCgpa}
                         onChange={(e) => setConfirmedCgpa(e.target.value)}
                         placeholder="e.g. 8.25"
-                        className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs dark:border-line-dark dark:bg-surface-dark"
+                        className="h-9 w-full rounded-xl border border-line bg-white px-3 text-xs dark:border-line-dark dark:bg-surface-dark"
                       />
                     </label>
                   </div>
@@ -562,6 +568,7 @@ export function CandidateDetailDrawer({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
