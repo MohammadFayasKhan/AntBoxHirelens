@@ -1,0 +1,126 @@
+{
+  "anomalies_detected": {
+    "candidate_name_mismatch": 4,
+    "cgpa_mismatch": 20,
+    "corrupted_resume_structure": 3,
+    "email_mismatch": 18,
+    "empty_resume": 1,
+    "malformed_link": 3,
+    "missing_cgpa_on_resume": 4,
+    "missing_email_on_resume": 4,
+    "missing_links": 1,
+    "nearly_empty_resume": 2,
+    "no_extractable_body_content": 3,
+    "other_candidate_name_present": 4,
+    "prompt_injection_detected": 6,
+    "shared_email_template": 28,
+    "shared_link_template": 28
+  },
+  "confidence_methodology": {
+    "min_field_confidence": 0.55,
+    "min_profile_confidence": 0.7,
+    "note": "Initial confidence scores are transparent engineering heuristics, not statistically calibrated probabilities.",
+    "statistically_calibrated": false,
+    "type": "heuristic_weighted_score",
+    "weights": {
+      "cgpa": 0.15,
+      "contact_identity": 0.2,
+      "internships": 0.1,
+      "links": 0.1,
+      "projects": 0.2,
+      "skills": 0.25
+    }
+  },
+  "confidence_summary": {
+    "distribution": {
+      "0.00-0.49": 3,
+      "0.50-0.69": 7,
+      "0.70-0.84": 38,
+      "0.85-1.00": 252
+    },
+    "max_overall_confidence": 0.9125,
+    "mean_by_field": {
+      "cgpa": 0.9267,
+      "contact_identity": 0.8742,
+      "internships": 0.84,
+      "links": 0.904,
+      "projects": 0.8375,
+      "skills": 0.8293
+    },
+    "mean_overall_confidence": 0.8631,
+    "median_overall_confidence": 0.8911,
+    "min_overall_confidence": 0.145
+  },
+  "contains_pii": false,
+  "dataset_fingerprint_sha256": "5e071c89fa16cd970e2e1d61658ceb055c6d5e4b56a1b170189a694ffcce68d9",
+  "evidence_validation": {
+    "exact_slice_validation_rate": 1.0,
+    "provider_claims_rejected": 0,
+    "spans_total": 6283,
+    "spans_verified_exact_slice": 6283
+  },
+  "field_completeness": {
+    "p95_per_resume_latency_ms": 10.21,
+    "with_cgpa_mismatch": 20,
+    "with_demonstrated_skills": 293,
+    "with_internships": 86,
+    "with_links": 296,
+    "with_projects": 294,
+    "with_resume_cgpa": 296,
+    "with_skills": 294
+  },
+  "model_name": "deterministic-rule-v1",
+  "privacy_controls": {
+    "dev_labels_used_during_extraction": false,
+    "headers_and_contact_lines_excluded_from_llm": true,
+    "injection_lines_excluded_from_llm": true,
+    "llm_calls_with_pii_redaction": 294,
+    "source_resumes_modified": false
+  },
+  "prompt_sha256": "3cdacfbc79bf11c0d2f4ac11de157ae19f60a1c7799a083b556e03811d4ebc57",
+  "prompt_version": "v1.0.0",
+  "provider_name": "mock",
+  "review_queue_summary": {
+    "auto_ready_count": 239,
+    "reason_code_counts": {
+      "candidate_name_mismatch": 4,
+      "cgpa_mismatch": 20,
+      "corrupted_resume_structure": 3,
+      "email_mismatch": 18,
+      "empty_resume": 1,
+      "low_field_confidence:contact_identity": 23,
+      "low_field_confidence:internships": 3,
+      "low_field_confidence:links": 3,
+      "low_field_confidence:projects": 6,
+      "low_field_confidence:skills": 6,
+      "low_overall_confidence": 10,
+      "malformed_link": 3,
+      "nearly_empty_resume": 2,
+      "no_extractable_body_content": 3,
+      "other_candidate_name_present": 4,
+      "shared_email_template": 28,
+      "shared_link_template": 28
+    },
+    "total_in_review_queue": 61
+  },
+  "run_key": "78111515046ca97d8a86e8f474c06f9a69d426770082a898987da035a1a41a64",
+  "schema_version": "2.0.0",
+  "status_breakdown": {
+    "extracted": 294,
+    "partial": 3,
+    "unusable": 3
+  },
+  "totals": {
+    "internships_extracted": 86,
+    "links_extracted": 296,
+    "llm_calls_made": 294,
+    "llm_calls_skipped_unusable": 6,
+    "profiles_processed": 300,
+    "projects_extracted": 1573,
+    "review_queue_count": 61,
+    "skills_demonstrated": 1506,
+    "skills_extracted_total": 2433,
+    "skills_listed_only": 927,
+    "total_latency_ms_rounded": 1725
+  }
+}

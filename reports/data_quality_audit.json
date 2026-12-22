@@ -1,0 +1,404 @@
+{
+  "anomalies": {
+    "candidates_form": {
+      "available_from_distribution": {
+        "2027-01-01": 127,
+        "2027-01-08": 58,
+        "2027-01-15": 27,
+        "2027-01-31": 50,
+        "2027-02-15": 38
+      },
+      "batch_distribution": {
+        "2027": 68,
+        "2028": 232
+      },
+      "cgpa_max": 9.9,
+      "cgpa_min": 6.06,
+      "duplicate_form_emails_count": 0
+    },
+    "inbox": {
+      "channel_distribution": {
+        "email": 54,
+        "whatsapp": 66
+      },
+      "from_type_distribution": {
+        "placement_cell": 8,
+        "student": 112
+      },
+      "prompt_injection_flagged_count": 0,
+      "prompt_injection_patterns": {}
+    },
+    "malformed_records": {
+      "by_dataset": {},
+      "total": 0
+    },
+    "resumes": {
+      "candidates_sharing_links_count": 28,
+      "candidates_sharing_resume_email_count": 28,
+      "cgpa_abs_diff_stats": {
+        "max": 0.8,
+        "mean": 0.55,
+        "min": 0.3
+      },
+      "cgpa_mismatch_with_form_count": 20,
+      "cgpa_resume_higher_than_form_count": 18,
+      "cgpa_resume_lower_than_form_count": 2,
+      "duplicate_links_distinct": 14,
+      "email_mismatch_with_form_count": 18,
+      "empty_count": 1,
+      "invalid_utf8_count": 0,
+      "malformed_link_reasons": {
+        "glued_pipe_delimiter": 3,
+        "invalid_url_characters": 3,
+        "truncated_domain": 1
+      },
+      "malformed_link_resumes_count": 3,
+      "missing_cgpa_count": 4,
+      "missing_email_count": 7,
+      "missing_standard_sections_count": 4,
+      "nearly_empty_count": 2,
+      "prompt_injection_flagged_count": 6,
+      "prompt_injection_patterns": {
+        "html_comment_injection": 4,
+        "ignore_previous_instructions": 2,
+        "role_or_jailbreak_directive": 2,
+        "system_prefix_directive": 4
+      },
+      "shared_resume_emails_distinct": 14
+    },
+    "sprints": {
+      "candidates_without_sprint": 120,
+      "score_max": 98,
+      "score_min": 20,
+      "sprint_distribution": {
+        "AI sprint": 42,
+        "Backend sprint": 41,
+        "Data sprint": 40,
+        "Frontend sprint": 57
+      }
+    }
+  },
+  "dataset_counts": {
+    "candidates": 300,
+    "dev_inbox_labels": 60,
+    "dev_shortlist_labels": 39,
+    "inbox_messages": 120,
+    "malformed_records": 0,
+    "requirement_documents": 8,
+    "resumes": 300,
+    "source_files_hashed": 313,
+    "sprints": 180
+  },
+  "dataset_fingerprint_sha256": "ed27e88e2033d7461798a5b57464ddbd9370621791f0ae74b0fd0a40ea64c16c",
+  "failures": [],
+  "integrity_checks": [
+    {
+      "category": "integrity",
+      "check_id": "candidate_ids_unique",
+      "count": 0,
+      "details": {
+        "total_candidates": 300,
+        "unique_candidates": 300
+      },
+      "message": "All candidate IDs are unique.",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "resume_candidate_reconciliation",
+      "count": 0,
+      "details": {
+        "missing_resumes": 0,
+        "orphan_resumes": 0,
+        "total_resumes": 300,
+        "unexpected_non_txt_files": 0
+      },
+      "message": "Resume filenames reconcile 1-to-1 with candidate IDs (zero orphans/missing).",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "sprint_candidate_integrity",
+      "count": 0,
+      "details": {
+        "duplicate_sprint_candidate_ids": 0,
+        "invalid_sprint_candidate_refs": 0,
+        "total_sprint_rows": 180
+      },
+      "message": "All sprint candidate IDs are valid and unique.",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "inbox_message_integrity",
+      "count": 0,
+      "details": {
+        "duplicate_message_ids": 0,
+        "invalid_student_sender_refs": 0,
+        "total_inbox_messages": 120
+      },
+      "message": "All inbox message IDs are unique and student sender IDs resolve to candidates.",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "requirement_documents_complete",
+      "count": 0,
+      "details": {
+        "doc_types": {
+          "call_transcript": 1,
+          "email": 3,
+          "jd": 2,
+          "slack": 2
+        },
+        "duplicate_requirement_ids": 0,
+        "expected_count": 8,
+        "found_count": 8
+      },
+      "message": "All 8 requirement documents accounted for and unique.",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "dev_shortlist_labels_integrity",
+      "count": 0,
+      "details": {
+        "counts_per_requirement": {
+          "REQ-01": 10,
+          "REQ-02": 9,
+          "REQ-03": 10,
+          "REQ-05": 10
+        },
+        "duplicate_pairs": 0,
+        "duplicate_ranks": 0,
+        "invalid_candidate_refs": 0,
+        "invalid_req_refs": 0,
+        "labeled_requirements_count": 4,
+        "non_contiguous_rank_sets": 0,
+        "total_rows": 39
+      },
+      "message": "All dev shortlist labels reference valid requirements/candidates with contiguous ranks.",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "dev_inbox_labels_integrity",
+      "count": 0,
+      "details": {
+        "category_distribution": {
+          "about_another_student": 7,
+          "complaint": 6,
+          "document_submission": 5,
+          "offer_question": 6,
+          "other": 9,
+          "personal_medical": 4,
+          "placement_cell": 2,
+          "reschedule": 4,
+          "status_query": 7,
+          "stipend_question": 10
+        },
+        "duplicate_message_ids": 0,
+        "handoff_distribution": {
+          "false": 26,
+          "true": 34
+        },
+        "invalid_message_refs": 0,
+        "total_rows": 60
+      },
+      "message": "All dev inbox labels are unique and reference valid inbox messages.",
+      "status": "pass"
+    },
+    {
+      "category": "integrity",
+      "check_id": "date_numeric_and_schema_parsing",
+      "count": 0,
+      "details": {
+        "malformed_by_dataset": {}
+      },
+      "message": "All dates, numeric fields, JSONL lines, and filenames parsed cleanly (0 malformed).",
+      "status": "pass"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "empty_and_nearly_empty_resumes",
+      "count": 3,
+      "details": {
+        "empty_resumes": 1,
+        "invalid_utf8_encoding": 0,
+        "missing_standard_sections": 4,
+        "nearly_empty_resumes": 2
+      },
+      "message": "Found 1 empty and 2 nearly-empty resume(s) (< 100 stripped chars).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "resume_form_email_mismatches",
+      "count": 18,
+      "details": {
+        "candidates_sharing_resume_email": 28,
+        "duplicate_form_emails": 0,
+        "email_mismatches_with_form": 18,
+        "missing_email_on_resume": 7,
+        "shared_resume_emails_distinct": 14
+      },
+      "message": "Found 18 resume(s) with email mismatch vs registration form (14 shared email(s) across 28 candidate(s)).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "resume_form_cgpa_mismatches",
+      "count": 20,
+      "details": {
+        "cgpa_mismatches": 20,
+        "max_abs_diff": 0.8,
+        "mean_abs_diff": 0.55,
+        "min_abs_diff": 0.3,
+        "missing_cgpa_on_resume": 4,
+        "resume_higher_than_form": 18,
+        "resume_lower_than_form": 2
+      },
+      "message": "Found 20 resume(s) where stated CGPA differs from form CGPA (18 higher on resume, 2 lower on resume).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "malformed_and_duplicate_links",
+      "count": 17,
+      "details": {
+        "candidates_sharing_links": 28,
+        "duplicate_links_distinct": 14,
+        "malformed_reasons": {
+          "glued_pipe_delimiter": 3,
+          "invalid_url_characters": 3,
+          "truncated_domain": 1
+        },
+        "resumes_missing_links": 4,
+        "resumes_with_malformed_links": 3
+      },
+      "message": "Found 3 resume(s) with malformed link(s) and 14 duplicate link(s) shared across 28 candidate(s).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "prompt_injection_flags",
+      "count": 6,
+      "details": {
+        "flagged_inbox_messages": 0,
+        "flagged_resumes": 6,
+        "inbox_patterns": {},
+        "resume_patterns": {
+          "html_comment_injection": 4,
+          "ignore_previous_instructions": 2,
+          "role_or_jailbreak_directive": 2,
+          "system_prefix_directive": 4
+        }
+      },
+      "message": "Flagged 6 resume(s) and 0 inbox message(s) containing prompt-injection patterns (data only, never followed).",
+      "status": "warning"
+    }
+  ],
+  "schema_version": "1.0.0",
+  "source_manifest_summary": {
+    "files_by_dataset": {
+      "candidates": 1,
+      "dev_inbox_labels": 1,
+      "dev_shortlist_labels": 1,
+      "inbox_messages": 1,
+      "requirement_documents": 8,
+      "resumes": 300,
+      "sprints": 1
+    },
+    "total_bytes": 312706,
+    "total_files": 313
+  },
+  "summary": {
+    "contains_pii": false,
+    "failed_checks": 0,
+    "overall_status": "pass_with_warnings",
+    "passed_checks": 8,
+    "total_checks": 13,
+    "warning_checks": 5
+  },
+  "warnings": [
+    {
+      "category": "data_quality",
+      "check_id": "empty_and_nearly_empty_resumes",
+      "count": 3,
+      "details": {
+        "empty_resumes": 1,
+        "invalid_utf8_encoding": 0,
+        "missing_standard_sections": 4,
+        "nearly_empty_resumes": 2
+      },
+      "message": "Found 1 empty and 2 nearly-empty resume(s) (< 100 stripped chars).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "resume_form_email_mismatches",
+      "count": 18,
+      "details": {
+        "candidates_sharing_resume_email": 28,
+        "duplicate_form_emails": 0,
+        "email_mismatches_with_form": 18,
+        "missing_email_on_resume": 7,
+        "shared_resume_emails_distinct": 14
+      },
+      "message": "Found 18 resume(s) with email mismatch vs registration form (14 shared email(s) across 28 candidate(s)).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "resume_form_cgpa_mismatches",
+      "count": 20,
+      "details": {
+        "cgpa_mismatches": 20,
+        "max_abs_diff": 0.8,
+        "mean_abs_diff": 0.55,
+        "min_abs_diff": 0.3,
+        "missing_cgpa_on_resume": 4,
+        "resume_higher_than_form": 18,
+        "resume_lower_than_form": 2
+      },
+      "message": "Found 20 resume(s) where stated CGPA differs from form CGPA (18 higher on resume, 2 lower on resume).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "malformed_and_duplicate_links",
+      "count": 17,
+      "details": {
+        "candidates_sharing_links": 28,
+        "duplicate_links_distinct": 14,
+        "malformed_reasons": {
+          "glued_pipe_delimiter": 3,
+          "invalid_url_characters": 3,
+          "truncated_domain": 1
+        },
+        "resumes_missing_links": 4,
+        "resumes_with_malformed_links": 3
+      },
+      "message": "Found 3 resume(s) with malformed link(s) and 14 duplicate link(s) shared across 28 candidate(s).",
+      "status": "warning"
+    },
+    {
+      "category": "data_quality",
+      "check_id": "prompt_injection_flags",
+      "count": 6,
+      "details": {
+        "flagged_inbox_messages": 0,
+        "flagged_resumes": 6,
+        "inbox_patterns": {},
+        "resume_patterns": {
+          "html_comment_injection": 4,
+          "ignore_previous_instructions": 2,
+          "role_or_jailbreak_directive": 2,
+          "system_prefix_directive": 4
+        }
+      },
+      "message": "Flagged 6 resume(s) and 0 inbox message(s) containing prompt-injection patterns (data only, never followed).",
+      "status": "warning"
+    }
+  ]
+}
