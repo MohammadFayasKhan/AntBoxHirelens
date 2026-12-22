@@ -12,9 +12,11 @@
     <img src="https://img.shields.io/badge/Release%20Gate-PASS-10B981?style=flat-square" alt="Release Gate PASS" />
     <img src="https://img.shields.io/badge/Groundedness-100%25%20(232%2F232)-7E22CE?style=flat-square" alt="100% Groundedness" />
     <img src="https://img.shields.io/badge/Eligibility%20Violations-0-10B981?style=flat-square" alt="0 Eligibility Violations" />
+    <a href="https://antboxhirelens.onrender.com"><img src="https://img.shields.io/badge/Live%20Demo-Render-9333EA?style=flat-square&logo=render&logoColor=white" alt="Live Demo on Render" /></a>
   </p>
 
   <p>
+    <a href="https://antboxhirelens.onrender.com"><strong>Live Demo</strong></a> ·
     <a href="#overview">Overview</a> ·
     <a href="#architecture">Architecture</a> ·
     <a href="#visual-walkthrough">Walkthrough</a> ·
@@ -40,6 +42,8 @@ Partner companies send hiring requirements in inconsistent formats: job descript
 5. **Evaluation Report (`P1`)**: Real trace-derived failure analyses, fixes shipped, regression cases added, and cost/latency savings documented in [EVAL_REPORT.md](EVAL_REPORT.md).
 6. **Live Ready + Offline Mock Fallback (`P2`)**: Runs end-to-end with zero API keys using deterministic mock providers, or with live Gemini/Groq text routing and strictly isolated Groq Whisper STT + Groq Orpheus TTS voice via **Onee**.
 
+> **Live Deployment (`P2`)**: Try the app directly at **[https://antboxhirelens.onrender.com](https://antboxhirelens.onrender.com)** (Dashboard `/` and Onee AI Assistant `/assistant`). It runs on a safe 100% synthetic demo dataset (`SYN001`-`SYN005`) with offline mock fallback so no confidential sprint data or API keys are published online.
+>
 > **Data Confidentiality Notice**: Raw candidate data (`data/raw/`), processed DuckDB stores (`data/processed/`, `*.duckdb`), environment secrets (`.env`), and the confidential sprint PDF are strictly excluded via `.gitignore`. All screenshots in this repository show synthetic sprint records only.
 
 ---
